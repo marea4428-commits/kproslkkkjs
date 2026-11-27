@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Program Sijil Perkhidmatan Logistik — Kolej Komuniti Jasin</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    background: #f0f2f5;
+    color: #1f2328;
+  }
+  /* ── Header ── */
+  .header {
+    background: #1a3a5c;
+    color: #fff;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .header-logo {
+    width: 40px; height: 40px;
+    background: #fff;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 18px; color: #1a3a5c;
+  }
+  .header-title { font-size: 15px; font-weight: 700; }
+  .header-subtitle { font-size: 11px; opacity: 0.75; }
+  .header-right { font-size: 12px; opacity: 0.8; text-align: right; }
+
+  /* ── Nav Tabs ── */
+  .nav {
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    padding: 0 24px;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .nav-btn {
+    padding: 12px 18px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: #57606a;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { color: #1a3a5c; }
+  .nav-btn.active { color: #1a3a5c; border-bottom-color: #1a3a5c; }
+
+  /* ── Main ── */
+  .main { padding: 24px; max-width: 1300px; margin: 0 auto; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── KPI Cards ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--accent, #3b82d4);
+  }
+  .kpi-label { font-size: 11px; color: #57606a; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .kpi-value { font-size: 28px; font-weight: 800; color: #1f2328; line-height: 1; }
+  .kpi-sub { font-size: 11px; color: #57606a; margin-top: 4px; }
+  .kpi-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-top: 6px;
+  }
+  .badge-green { background: #dcfce7; color: #166534; }
+  .badge-red { background: #fee2e2; color: #991b1b; }
+  .badge-yellow { background: #fef9c3; color: #854d0e; }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+
+  /* ── Section ── */
+  .section-title {
+    font-size: 15px; font-weight: 700; color: #1a3a5c;
+    margin-bottom: 14px; padding-bottom: 8px;
+    border-bottom: 2px solid #e5e7eb;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .card-title { font-size: 13px; font-weight: 700; color: #1f2328; margin-bottom: 14px; }
+  .chart-wrap { position: relative; height: 220px; }
+  .chart-wrap-sm { position: relative; height: 180px; }
+
+  /* ── Table ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    background: #f7f8fa; text-align: left;
+    padding: 9px 12px; font-weight: 700;
+    color: #57606a; border-bottom: 2px solid #e5e7eb;
+    white-space: nowrap;
+  }
+  td { padding: 9px 12px; border-bottom: 1px solid #f0f2f5; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f7f8fa; }
+
+  /* ── Progress bar ── */
+  .prog-bar {
+    height: 8px; background: #e5e7eb; border-radius: 99px; overflow: hidden; min-width: 80px;
+  }
+  .prog-fill { height: 100%; border-radius: 99px; }
+
+  /* ── Status dots ── */
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  .dot-green { background: #22c55e; }
+  .dot-red { background: #ef4444; }
+  .dot-yellow { background: #f59e0b; }
+
+  /* ── Alerts ── */
+  .alert {
+    padding: 12px 16px; border-radius: 8px; margin-bottom: 10px;
+    font-size: 13px; display: flex; align-items: flex-start; gap: 10px;
+  }
+  .alert-warn { background: #fef9c3; border-left: 4px solid #f59e0b; color: #78350f; }
+  .alert-danger { background: #fee2e2; border-left: 4px solid #ef4444; color: #7f1d1d; }
+  .alert-info { background: #dbeafe; border-left: 4px solid #3b82d4; color: #1e3a8a; }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center; padding: 24px 16px 16px;
+    color: #57606a; font-size: 11px;
+    border-top: 1px solid #e5e7eb; margin-top: 24px;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo">KK</div>
+    <div>
+      <div class="header-title">Program Sijil Perkhidmatan Logistik</div>
+      <div class="header-subtitle">Kolej Komuniti Jasin, Melaka &nbsp;|&nbsp; Dashboard Ketua Program</div>
+    </div>
+  </div>
+  <div class="header-right">
+    Sesi: <strong>2024/2025 Sem 2</strong><br>
+    Dikemaskini: 26 Nov 2024
+  </div>
+</div>
+
+<!-- NAV TABS -->
+<div class="nav">
+  <button class="nav-btn active" onclick="showTab('ringkasan', this)">🏠 Ringkasan</button>
+  <button class="nav-btn" onclick="showTab('pelajar', this)">👨‍🎓 Pelajar</button>
+  <button class="nav-btn" onclick="showTab('kursus', this)">📚 Kursus</button>
+  <button class="nav-btn" onclick="showTab('pensyarah', this)">👩‍🏫 Pensyarah</button>
+  <button class="nav-btn" onclick="showTab('kpi', this)">📈 KPI Program</button>
+</div>
+
+<div class="main">
+
+<!-- ══════════════════════════════════════════════
+     TAB 1: RINGKASAN
+══════════════════════════════════════════════ -->
+<div id="tab-ringkasan" class="tab-panel active">
+
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--accent:#3b82d4">
+      <div class="kpi-label">Jumlah Pelajar Aktif</div>
+      <div class="kpi-value">87</div>
+      <div class="kpi-sub">3 semester aktif</div>
+      <span class="kpi-badge badge-blue">↑ +5 dari sem lalu</span>
+    </div>
+    <div class="kpi-card" style="--accent:#22c55e">
+      <div class="kpi-label">Kadar Lulus Keseluruhan</div>
+      <div class="kpi-value">91%</div>
+      <div class="kpi-sub">Sem 2 2024/2025</div>
+      <span class="kpi-badge badge-green">✓ Melebihi sasaran 85%</span>
+    </div>
+    <div class="kpi-card" style="--accent:#f59e0b">
+      <div class="kpi-label">Purata Kehadiran</div>
+      <div class="kpi-value">88%</div>
+      <div class="kpi-sub">Min. diperlukan: 80%</div>
+      <span class="kpi-badge badge-green">✓ Memuaskan</span>
+    </div>
+    <div class="kpi-card" style="--accent:#7c5cd8">
+      <div class="kpi-label">Pelajar Berisiko</div>
+      <div class="kpi-value">6</div>
+      <div class="kpi-sub">Kehadiran &lt; 80%</div>
+      <span class="kpi-badge badge-red">⚠ Perlu tindakan</span>
+    </div>
+    <div class="kpi-card" style="--accent:#06b6d4">
+      <div class="kpi-label">Jumlah Pensyarah</div>
+      <div class="kpi-value">8</div>
+      <div class="kpi-sub">6 tetap, 2 sambilan</div>
+      <span class="kpi-badge badge-blue">Nisbah 1:11</span>
+    </div>
+    <div class="kpi-card" style="--accent:#ef4444">
+      <div class="kpi-label">Graduan Bekerja</div>
+      <div class="kpi-value">78%</div>
+      <div class="kpi-sub">Lepasan 2023/2024</div>
+      <span class="kpi-badge badge-yellow">⚠ Sasaran: 85%</span>
+    </div>
+  </div>
+
+  <div class="alert alert-danger">
+    <span>🔴</span>
+    <div><strong>Tindakan Segera:</strong> 6 pelajar mempunyai kehadiran di bawah 80%. Sila hubungi pelajar berkenaan dan maklumkan ibu bapa / penjaga.</div>
+  </div>
+  <div class="alert alert-warn">
+    <span>🟡</span>
+    <div><strong>Pemantauan:</strong> KPI graduan bekerja (78%) masih di bawah sasaran 85%. Cadangkan sesi kerjaya dan latihan industri tambahan.</div>
+  </div>
+  <div class="alert alert-info">
+    <span>🔵</span>
+    <div><strong>Maklumat:</strong> Pendaftaran Sem 1 2025/2026 akan dibuka pada 15 Dis 2024. Sasaran enrolmen: 35 pelajar baharu.</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Trend Enrolmen (3 Tahun)</div>
+      <div class="chart-wrap"><canvas id="chartEnrolmen"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Kadar Lulus vs Gagal (Per Semester)</div>
+      <div class="chart-wrap"><canvas id="chartLulus"></canvas></div>
+    </div>
+  </div>
+
+</div><!-- /tab-ringkasan -->
+
+
+<!-- ══════════════════════════════════════════════
+     TAB 2: PELAJAR
+══════════════════════════════════════════════ -->
+<div id="tab-pelajar" class="tab-panel">
+
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--accent:#3b82d4">
+      <div class="kpi-label">Sem 1 (Baharu)</div>
+      <div class="kpi-value">32</div>
+      <div class="kpi-sub">Pelajar aktif</div>
+    </div>
+    <div class="kpi-card" style="--accent:#22c55e">
+      <div class="kpi-label">Sem 2</div>
+      <div class="kpi-value">28</div>
+      <div class="kpi-sub">Pelajar aktif</div>
+    </div>
+    <div class="kpi-card" style="--accent:#7c5cd8">
+      <div class="kpi-label">Sem 3 (Akhir)</div>
+      <div class="kpi-value">27</div>
+      <div class="kpi-sub">Pelajar aktif</div>
+    </div>
+    <div class="kpi-card" style="--accent:#f59e0b">
+      <div class="kpi-label">Purata CGPA</div>
+      <div class="kpi-value">2.94</div>
+      <div class="kpi-sub">Kesemua semester</div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">Pecahan Jantina</div>
+      <div class="chart-wrap-sm"><canvas id="chartJantina"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Pecahan Etnik</div>
+      <div class="chart-wrap-sm"><canvas id="chartEtnik"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Taburan CGPA</div>
+      <div class="chart-wrap-sm"><canvas id="chartCGPA"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-title">⚠️ Senarai Pelajar Berisiko (Kehadiran &lt; 80% / CGPA &lt; 2.0)</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No. Matrik</th>
+            <th>Nama Pelajar</th>
+            <th>Semester</th>
+            <th>Kehadiran</th>
+            <th>CGPA</th>
+            <th>Status</th>
+            <th>Tindakan</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>KJ2401031</td><td>Ahmad Faris bin Zulkifli</td><td>Sem 1</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="prog-bar"><div class="prog-fill" style="width:62%;background:#ef4444"></div></div>62%</div></td>
+            <td>2.45</td><td><span class="dot dot-red"></span>Kehadiran Rendah</td>
+            <td style="color:#ef4444;font-weight:700">Hubungi Segera</td>
+          </tr>
+          <tr>
+            <td>KJ2401045</td><td>Nurul Ain binti Hamzah</td><td>Sem 1</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="prog-bar"><div class="prog-fill" style="width:71%;background:#f59e0b"></div></div>71%</div></td>
+            <td>1.85</td><td><span class="dot dot-red"></span>CGPA &amp; Kehadiran</td>
+            <td style="color:#ef4444;font-weight:700">Hubungi Segera</td>
+          </tr>
+          <tr>
+            <td>KJ2301018</td><td>Muhammad Haziq bin Saad</td><td>Sem 2</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="prog-bar"><div class="prog-fill" style="width:75%;background:#f59e0b"></div></div>75%</div></td>
+            <td>2.10</td><td><span class="dot dot-yellow"></span>Kehadiran Rendah</td>
+            <td style="color:#f59e0b;font-weight:700">Pantau</td>
+          </tr>
+          <tr>
+            <td>KJ2301029</td><td>Siti Hajar binti Ramli</td><td>Sem 2</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="prog-bar"><div class="prog-fill" style="width:78%;background:#f59e0b"></div></div>78%</div></td>
+            <td>1.92</td><td><span class="dot dot-red"></span>CGPA Rendah</td>
+            <td style="color:#ef4444;font-weight:700">Hubungi Segera</td>
+          </tr>
+          <tr>
+            <td>KJ2201007</td><td>Khairul Nizam bin Hassan</td><td>Sem 3</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="prog-bar"><div class="prog-fill" style="width:68%;background:#ef4444"></div></div>68%</div></td>
+            <td>2.30</td><td><span class="dot dot-red"></span>Kehadiran Rendah</td>
+            <td style="color:#ef4444;font-weight:700">Hubungi Segera</td>
+          </tr>
+          <tr>
+            <td>KJ2201033</td><td>Wan Faridah binti Wan Ismail</td><td>Sem 3</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="prog-bar"><div class="prog-fill" style="width:77%;background:#f59e0b"></div></div>77%</div></td>
+            <td>2.05</td><td><span class="dot dot-yellow"></span>Kehadiran Rendah</td>
+            <td style="color:#f59e0b;font-weight:700">Pantau</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Kehadiran Pelajar Mengikut Kursus (Sem Semasa)</div>
+    <div class="chart-wrap"><canvas id="chartKehadiran"></canvas></div>
+  </div>
+
+</div><!-- /tab-pelajar -->
+
+
+<!-- ══════════════════════════════════════════════
+     TAB 3: KURSUS
+══════════════════════════════════════════════ -->
+<div id="tab-kursus" class="tab-panel">
+
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-title">Senarai Kursus — Program Sijil Perkhidmatan Logistik</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kod Kursus</th><th>Nama Kursus</th><th>Semester</th><th>Kredit</th>
+            <th>Pensyarah</th><th>Kadar Lulus</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyKursus"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Kadar Lulus Per Kursus (Sem Semasa)</div>
+      <div class="chart-wrap"><canvas id="chartLulusKursus"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Trend Kadar Lulus — 3 Semester</div>
+      <div class="chart-wrap"><canvas id="chartTrendKursus"></canvas></div>
+    </div>
+  </div>
+
+</div><!-- /tab-kursus -->
+
+
+<!-- ══════════════════════════════════════════════
+     TAB 4: PENSYARAH
+══════════════════════════════════════════════ -->
+<div id="tab-pensyarah" class="tab-panel">
+
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--accent:#3b82d4">
+      <div class="kpi-label">Pensyarah Tetap</div>
+      <div class="kpi-value">6</div>
+      <div class="kpi-sub">DH / DS / DG / DP</div>
+    </div>
+    <div class="kpi-card" style="--accent:#f59e0b">
+      <div class="kpi-label">Pensyarah Sambilan</div>
+      <div class="kpi-value">2</div>
+      <div class="kpi-sub">Industri / Pakar</div>
+    </div>
+    <div class="kpi-card" style="--accent:#22c55e">
+      <div class="kpi-label">Nisbah P:P</div>
+      <div class="kpi-value">1:11</div>
+      <div class="kpi-sub">Pensyarah : Pelajar</div>
+    </div>
+    <div class="kpi-card" style="--accent:#7c5cd8">
+      <div class="kpi-label">Purata SWS</div>
+      <div class="kpi-value">18.5</div>
+      <div class="kpi-sub">Student Work Study/jam</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-title">Maklumat Pensyarah Program</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nama</th><th>Jawatan</th><th>Kelayakan</th><th>Kepakaran</th>
+            <th>Kursus Diajar</th><th>Jum. Waktu (SWS)</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Dr. Zulkifli bin Ahmad</strong></td><td>Pensyarah Kanan</td>
+            <td><span class="kpi-badge badge-purple" style="background:#ede9fe;color:#4c1d95">PhD Logistik</span></td>
+            <td>Pengurusan Rantaian Bekalan</td><td>3</td><td>22</td>
+            <td><span class="dot dot-green"></span>Tetap</td>
+          </tr>
+          <tr>
+            <td><strong>Pn. Rohani binti Mohd Noor</strong></td><td>Pensyarah</td>
+            <td><span class="kpi-badge badge-blue">Sarjana Perniagaan</span></td>
+            <td>Kawalan Inventori & Gudang</td><td>3</td><td>20</td>
+            <td><span class="dot dot-green"></span>Tetap</td>
+          </tr>
+          <tr>
+            <td><strong>En. Hafizuddin bin Sulaiman</strong></td><td>Pensyarah</td>
+            <td><span class="kpi-badge badge-blue">Sarjana Muda Logistik</span></td>
+            <td>Pengangkutan & Pengedaran</td><td>3</td><td>19</td>
+            <td><span class="dot dot-green"></span>Tetap</td>
+          </tr>
+          <tr>
+            <td><strong>Pn. Salmah binti Ibrahim</strong></td><td>Pensyarah</td>
+            <td><span class="kpi-badge badge-blue">Sarjana Muda Perakaunan</span></td>
+            <td>Pengurusan Kewangan Logistik</td><td>2</td><td>16</td>
+            <td><span class="dot dot-green"></span>Tetap</td>
+          </tr>
+          <tr>
+            <td><strong>En. Shahrul Nizam bin Kasim</strong></td><td>Pensyarah</td>
+            <td><span class="kpi-badge badge-blue">Sarjana Muda Teknologi</span></td>
+            <td>Teknologi Maklumat Logistik</td><td>2</td><td>17</td>
+            <td><span class="dot dot-green"></span>Tetap</td>
+          </tr>
+          <tr>
+            <td><strong>Pn. Norazlin binti Zainudin</strong></td><td>Pensyarah</td>
+            <td><span class="kpi-badge badge-blue">Sarjana Muda Pengurusan</span></td>
+            <td>Komunikasi Perniagaan</td><td>2</td><td>15</td>
+            <td><span class="dot dot-green"></span>Tetap</td>
+          </tr>
+          <tr>
+            <td><strong>En. Rodzi bin Abd Aziz</strong></td><td>Pensyarah Sambilan</td>
+            <td><span class="kpi-badge badge-green">Diploma Logistik</span></td>
+            <td>Operasi Pelabuhan & Kastam</td><td>1</td><td>12</td>
+            <td><span class="dot dot-yellow"></span>Sambilan</td>
+          </tr>
+          <tr>
+            <td><strong>Pn. Kartini binti Osman</strong></td><td>Pensyarah Sambilan</td>
+            <td><span class="kpi-badge badge-green">Diploma Pengurusan</span></td>
+            <td>Keselamatan &amp; Kesihatan Pekerjaan</td><td>1</td><td>10</td>
+            <td><span class="dot dot-yellow"></span>Sambilan</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Kelayakan Akademik Pensyarah</div>
+      <div class="chart-wrap-sm"><canvas id="chartKelayakan"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Beban Waktu Mengajar (SWS)</div>
+      <div class="chart-wrap-sm"><canvas id="chartSWS"></canvas></div>
+    </div>
+  </div>
+
+</div><!-- /tab-pensyarah -->
+
+
+<!-- ══════════════════════════════════════════════
+     TAB 5: KPI PROGRAM
+══════════════════════════════════════════════ -->
+<div id="tab-kpi" class="tab-panel">
+
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-title">📊 Pencapaian KPI Program — Sesi 2024/2025</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Petunjuk Prestasi Utama (KPI)</th><th>Sasaran</th><th>Pencapaian</th><th>Peratusan</th><th>Status</th></tr>
+        </thead>
+        <tbody id="tbodyKPI"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Pencapaian KPI vs Sasaran</div>
+      <div class="chart-wrap"><canvas id="chartKPIBar"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Trend KPI Enrolmen (3 Tahun)</div>
+      <div class="chart-wrap"><canvas id="chartKPITrend"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Kebolehpasaran Graduan — Lepasan 2023/2024 (n=29)</div>
+    <div class="grid-2" style="margin-bottom:0">
+      <div class="chart-wrap"><canvas id="chartGraduan"></canvas></div>
+      <div style="padding:8px">
+        <div style="margin-bottom:12px">
+          <div style="font-size:12px;color:#57606a;margin-bottom:4px">Bekerja dalam bidang logistik</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="prog-bar" style="flex:1"><div class="prog-fill" style="width:62%;background:#22c55e"></div></div>
+            <span style="font-weight:700;color:#166534">62% (18 orang)</span>
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <div style="font-size:12px;color:#57606a;margin-bottom:4px">Bekerja luar bidang logistik</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="prog-bar" style="flex:1"><div class="prog-fill" style="width:16%;background:#3b82d4"></div></div>
+            <span style="font-weight:700;color:#1e40af">16% (5 orang)</span>
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <div style="font-size:12px;color:#57606a;margin-bottom:4px">Melanjutkan pelajaran</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="prog-bar" style="flex:1"><div class="prog-fill" style="width:14%;background:#7c5cd8"></div></div>
+            <span style="font-weight:700;color:#4c1d95">14% (4 orang)</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:#57606a;margin-bottom:4px">Masih mencari kerja</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="prog-bar" style="flex:1"><div class="prog-fill" style="width:7%;background:#ef4444"></div></div>
+            <span style="font-weight:700;color:#991b1b">7% (2 orang)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-kpi -->
+
+</div><!-- /main -->
+
+<div class="footer">
+  Dashboard Program Sijil Perkhidmatan Logistik &bull; Kolej Komuniti Jasin, Melaka &bull; Ketua Program
+</div>
+
+<script>
+// ═══════════════════════════════
+// DATA
+// ═══════════════════════════════
+const kursusData = [
+  { kod:'DLL1012', nama:'Asas Logistik & Rantaian Bekalan', sem:1, kredit:3, pensyarah:'Dr. Zulkifli', lulus:93 },
+  { kod:'DLL1022', nama:'Pengurusan Gudang & Inventori', sem:1, kredit:3, pensyarah:'Pn. Rohani', lulus:88 },
+  { kod:'DLL1032', nama:'Teknologi Maklumat dalam Logistik', sem:1, kredit:3, pensyarah:'En. Shahrul', lulus:85 },
+  { kod:'DLL1042', nama:'Komunikasi Perniagaan', sem:1, kredit:2, pensyarah:'Pn. Norazlin', lulus:95 },
+  { kod:'DLL1052', nama:'Matematik Perniagaan', sem:1, kredit:2, pensyarah:'Pn. Salmah', lulus:82 },
+  { kod:'DLL2012', nama:'Pengangkutan & Pengedaran', sem:2, kredit:3, pensyarah:'En. Hafizuddin', lulus:90 },
+  { kod:'DLL2022', nama:'Pengurusan Kastam & Dokumen', sem:2, kredit:3, pensyarah:'En. Rodzi', lulus:87 },
+  { kod:'DLL2032', nama:'Kawalan Kualiti Logistik', sem:2, kredit:3, pensyarah:'Dr. Zulkifli', lulus:91 },
+  { kod:'DLL2042', nama:'Keselamatan & Kesihatan Pekerjaan', sem:2, kredit:2, pensyarah:'Pn. Kartini', lulus:96 },
+  { kod:'DLL3012', nama:'Latihan Industri', sem:3, kredit:6, pensyarah:'Dr. Zulkifli', lulus:97 },
+  { kod:'DLL3022', nama:'Projek Tahun Akhir', sem:3, kredit:4, pensyarah:'Pn. Rohani', lulus:92 },
+  { kod:'DLL3032', nama:'Pengurusan Operasi Logistik', sem:3, kredit:3, pensyarah:'En. Hafizuddin', lulus:89 },
+];
+
+const kpiData = [
+  { kpi:'Kadar Enrolmen', sasaran:35, capaian:32, unit:'pelajar', arah:'min' },
+  { kpi:'Kadar Lulus Keseluruhan', sasaran:85, capaian:91, unit:'%', arah:'pct' },
+  { kpi:'Purata Kehadiran Pelajar', sasaran:85, capaian:88, unit:'%', arah:'pct' },
+  { kpi:'Graduan Mendapat Pekerjaan (6 bln)', sasaran:85, capaian:78, unit:'%', arah:'pct' },
+  { kpi:'Kepuasan Pelajar (Soal Selidik)', sasaran:80, capaian:84, unit:'%', arah:'pct' },
+  { kpi:'Pensyarah Bersijil Industri', sasaran:5, capaian:4, unit:'orang', arah:'min' },
+];
+
+// ═══════════════════════════════
+// TAB SWITCHING
+// ═══════════════════════════════
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ═══════════════════════════════
+// POPULATE TABLES
+// ═══════════════════════════════
+function populateKursus() {
+  const tbody = document.getElementById('tbodyKursus');
+  kursusData.forEach(k => {
+    const color = k.lulus >= 90 ? '#22c55e' : k.lulus >= 80 ? '#f59e0b' : '#ef4444';
+    const badge = k.lulus >= 90 ? 'badge-green' : k.lulus >= 80 ? 'badge-yellow' : 'badge-red';
+    tbody.innerHTML += `<tr>
+      <td><strong>${k.kod}</strong></td>
+      <td>${k.nama}</td>
+      <td>Sem ${k.sem}</td>
+      <td style="text-align:center">${k.kredit}</td>
+      <td>${k.pensyarah}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="prog-bar"><div class="prog-fill" style="width:${k.lulus}%;background:${color}"></div></div>
+          <span class="kpi-badge ${badge}">${k.lulus}%</span>
+        </div>
+      </td>
+      <td><span class="dot ${k.lulus>=90?'dot-green':k.lulus>=80?'dot-yellow':'dot-red'}"></span>${k.lulus>=90?'Baik':k.lulus>=80?'Memuaskan':'Perlu Perhatian'}</td>
+    </tr>`;
+  });
+}
+
+function populateKPI() {
+  const tbody = document.getElementById('tbodyKPI');
+  kpiData.forEach((k, i) => {
+    const pct = k.arah === 'pct' ? Math.round((k.capaian / k.sasaran) * 100) : Math.round((k.capaian / k.sasaran) * 100);
+    const ok = k.capaian >= k.sasaran;
+    const color = ok ? '#22c55e' : k.capaian >= k.sasaran * 0.9 ? '#f59e0b' : '#ef4444';
+    const badge = ok ? 'badge-green' : k.capaian >= k.sasaran * 0.9 ? 'badge-yellow' : 'badge-red';
+    tbody.innerHTML += `<tr>
+      <td>${i+1}</td>
+      <td>${k.kpi}</td>
+      <td style="text-align:center;font-weight:700">${k.sasaran} ${k.unit}</td>
+      <td style="text-align:center;font-weight:700">${k.capaian} ${k.unit}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="prog-bar"><div class="prog-fill" style="width:${Math.min(pct,100)}%;background:${color}"></div></div>
+          <span class="kpi-badge ${badge}">${pct}%</span>
+        </div>
+      </td>
+      <td>${ok ? '✅ Tercapai' : pct >= 90 ? '⚠️ Hampir' : '❌ Tidak Tercapai'}</td>
+    </tr>`;
+  });
+}
+
+// ═══════════════════════════════
+// CHARTS
+// ═══════════════════════════════
+const C = {
+  blue:  '#3b82d4',
+  green: '#22c55e',
+  purple:'#7c5cd8',
+  amber: '#f59e0b',
+  red:   '#ef4444',
+  cyan:  '#06b6d4',
+  teal:  '#14b8a6',
+  pink:  '#ec4899',
+};
+const defaultFont = { family: '-apple-system, "Segoe UI", system-ui, sans-serif', size: 11 };
+
+Chart.defaults.font = defaultFont;
+Chart.defaults.color = '#57606a';
+Chart.defaults.plugins.legend.labels.boxWidth = 12;
+Chart.defaults.plugins.legend.labels.padding = 14;
+
+function mkChart(id, type, data, options={}) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  return new Chart(ctx, { type, data, options: { responsive: true, maintainAspectRatio: false, ...options } });
+}
+
+// ── Ringkasan: Trend Enrolmen ──
+mkChart('chartEnrolmen', 'bar', {
+  labels: ['2022/23 Sem1','2022/23 Sem2','2023/24 Sem1','2023/24 Sem2','2024/25 Sem1','2024/25 Sem2'],
+  datasets: [{
+    label: 'Enrolmen', data: [28,27,30,29,34,32],
+    backgroundColor: C.blue + 'cc', borderColor: C.blue, borderWidth: 2, borderRadius: 5,
+  }]
+}, { plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true, max:40, grid:{color:'#f0f2f5'} }, x:{grid:{display:false}} } });
+
+// ── Ringkasan: Lulus vs Gagal ──
+mkChart('chartLulus', 'bar', {
+  labels: ['2022/23 S1','2022/23 S2','2023/24 S1','2023/24 S2','2024/25 S1','2024/25 S2'],
+  datasets: [
+    { label:'Lulus (%)', data:[86,88,89,90,91,91], backgroundColor: C.green+'cc', borderRadius:5 },
+    { label:'Gagal (%)', data:[14,12,11,10,9,9], backgroundColor: C.red+'cc', borderRadius:5 },
+  ]
+}, { plugins:{ legend:{ position:'bottom' } }, scales:{ x:{stacked:true,grid:{display:false}}, y:{stacked:true,max:100,grid:{color:'#f0f2f5'}} } });
+
+// ── Pelajar: Jantina ──
+mkChart('chartJantina', 'doughnut', {
+  labels: ['Lelaki','Perempuan'],
+  datasets:[{ data:[38,49], backgroundColor:[C.blue,C.pink], borderWidth:0, hoverOffset:6 }]
+}, { cutout:'65%', plugins:{ legend:{ position:'bottom' } } });
+
+// ── Pelajar: Etnik ──
+mkChart('chartEtnik', 'doughnut', {
+  labels: ['Melayu','Cina','India','Lain-lain'],
+  datasets:[{ data:[72,8,4,3], backgroundColor:[C.blue,C.red,C.amber,C.teal], borderWidth:0, hoverOffset:6 }]
+}, { cutout:'65%', plugins:{ legend:{ position:'bottom' } } });
+
+// ── Pelajar: CGPA ──
+mkChart('chartCGPA', 'bar', {
+  labels:['< 2.0','2.0–2.49','2.5–2.99','3.0–3.49','3.5–4.0'],
+  datasets:[{ label:'Bilangan Pelajar', data:[3,12,28,30,14], backgroundColor:[C.red,C.amber,C.blue,C.green,C.teal], borderRadius:4 }]
+}, { plugins:{legend:{display:false}}, scales:{ y:{beginAtZero:true,grid:{color:'#f0f2f5'}}, x:{grid:{display:false}} } });
+
+// ── Pelajar: Kehadiran ──
+mkChart('chartKehadiran', 'bar', {
+  labels: kursusData.slice(0,8).map(k => k.kod),
+  datasets:[{
+    label:'Kehadiran (%)',
+    data:[91,85,88,94,87,90,86,93],
+    backgroundColor: [91,85,88,94,87,90,86,93].map(v => v>=90?C.green+'cc':v>=80?C.amber+'cc':C.red+'cc'),
+    borderRadius:5
+  }]
+}, { plugins:{legend:{display:false}}, scales:{ y:{min:70,max:100,grid:{color:'#f0f2f5'}}, x:{grid:{display:false}} } });
+
+// ── Kursus: Lulus per kursus ──
+mkChart('chartLulusKursus', 'horizontalBar' in Chart ? 'horizontalBar' : 'bar', {
+  labels: kursusData.map(k => k.kod),
+  datasets:[{
+    label:'Kadar Lulus (%)',
+    data: kursusData.map(k => k.lulus),
+    backgroundColor: kursusData.map(k => k.lulus>=90?C.green+'cc':k.lulus>=80?C.amber+'cc':C.red+'cc'),
+    borderRadius:4
+  }]
+}, { indexAxis:'y', plugins:{legend:{display:false}}, scales:{ x:{min:70,max:100,grid:{color:'#f0f2f5'}}, y:{grid:{display:false}} } });
+
+// ── Kursus: Trend ──
+mkChart('chartTrendKursus', 'line', {
+  labels:['Sem 1 23/24','Sem 2 23/24','Sem 1 24/25'],
+  datasets:[
+    { label:'DLL1012', data:[88,90,93], borderColor:C.blue, backgroundColor:C.blue+'22', tension:0.4, fill:false },
+    { label:'DLL2012', data:[85,87,90], borderColor:C.green, backgroundColor:C.green+'22', tension:0.4, fill:false },
+    { label:'DLL3010', data:[91,93,97], borderColor:C.purple, backgroundColor:C.purple+'22', tension:0.4, fill:false },
+  ]
+}, { plugins:{ legend:{ position:'bottom' } }, scales:{ y:{min:75,max:100,grid:{color:'#f0f2f5'}}, x:{grid:{display:false}} } });
+
+// ── Pensyarah: Kelayakan ──
+mkChart('chartKelayakan', 'doughnut', {
+  labels:['PhD','Sarjana','Sarjana Muda','Diploma'],
+  datasets:[{ data:[1,2,3,2], backgroundColor:[C.purple,C.blue,C.green,C.amber], borderWidth:0, hoverOffset:6 }]
+}, { cutout:'60%', plugins:{ legend:{ position:'bottom' } } });
+
+// ── Pensyarah: SWS ──
+mkChart('chartSWS', 'bar', {
+  labels:['Dr. Zulkifli','Pn. Rohani','En. Hafizuddin','Pn. Salmah','En. Shahrul','Pn. Norazlin','En. Rodzi','Pn. Kartini'],
+  datasets:[{
+    label:'SWS (jam)',
+    data:[22,20,19,16,17,15,12,10],
+    backgroundColor: [22,20,19,16,17,15,12,10].map(v => v>20?C.red+'cc':v>=15?C.blue+'cc':C.green+'cc'),
+    borderRadius:4
+  }]
+}, { indexAxis:'y', plugins:{legend:{display:false}}, scales:{ x:{beginAtZero:true,max:25,grid:{color:'#f0f2f5'}}, y:{grid:{display:false}} } });
+
+// ── KPI: Bar ──
+mkChart('chartKPIBar', 'bar', {
+  labels: kpiData.map(k => k.kpi.length > 25 ? k.kpi.substring(0,25)+'…' : k.kpi),
+  datasets:[
+    { label:'Sasaran', data: kpiData.map(k => k.sasaran), backgroundColor: '#e5e7eb', borderRadius:4 },
+    { label:'Pencapaian', data: kpiData.map(k => k.capaian), backgroundColor: kpiData.map(k => k.capaian>=k.sasaran?C.green+'cc':k.capaian>=k.sasaran*0.9?C.amber+'cc':C.red+'cc'), borderRadius:4 },
+  ]
+}, { plugins:{ legend:{ position:'bottom' } }, scales:{ y:{beginAtZero:true,grid:{color:'#f0f2f5'}}, x:{grid:{display:false}} } });
+
+// ── KPI: Trend Enrolmen ──
+mkChart('chartKPITrend', 'line', {
+  labels:['2022/23','2023/24','2024/25'],
+  datasets:[
+    { label:'Sasaran Enrolmen', data:[30,32,35], borderColor:'#e5e7eb', borderDash:[5,5], tension:0.3, pointRadius:4, fill:false },
+    { label:'Enrolmen Aktual', data:[27,30,32], borderColor:C.blue, backgroundColor:C.blue+'22', tension:0.4, fill:true, pointRadius:5 },
+  ]
+}, { plugins:{ legend:{ position:'bottom' } }, scales:{ y:{beginAtZero:false,min:20,max:40,grid:{color:'#f0f2f5'}}, x:{grid:{display:false}} } });
+
+// ── Graduan ──
+mkChart('chartGraduan', 'pie', {
+  labels:['Kerja (Logistik)','Kerja (Lain)','Sambung Belajar','Mencari Kerja'],
+  datasets:[{ data:[18,5,4,2], backgroundColor:[C.green,C.blue,C.purple,C.red], borderWidth:2, hoverOffset:6 }]
+}, { plugins:{ legend:{ position:'bottom' } } });
+
+// ═══════════════════════════════
+// INIT
+// ═══════════════════════════════
+populateKursus();
+populateKPI();
+</script>
+</body>
+</html>
